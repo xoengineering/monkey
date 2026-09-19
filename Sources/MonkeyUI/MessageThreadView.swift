@@ -21,7 +21,11 @@ struct MessageThreadView: View {
       }
       .padding()
       .scrollTargetLayout()
+      // The lazy stack and its scroll view were two extra ⌃Tab stops between
+      // the sidebar and the composer (found via AX focus probing).
+      .focusable(false)
     }
+    .focusable(false)
     .scrollPosition($scrollPosition)
     .defaultScrollAnchor(.bottom)
     // The automatic style draws a 1px separator under the title bar once the
