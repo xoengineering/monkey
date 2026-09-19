@@ -32,7 +32,9 @@ struct AdvancedSettingsView: View {
       #endif
     }
     .formStyle(.grouped)
-    .frame(minWidth: 420, minHeight: 320, alignment: .top)
+    .scrollDisabled(true)
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(minWidth: 420, maxWidth: 420, alignment: .top)
   }
 
   private var licenseURL: URL {

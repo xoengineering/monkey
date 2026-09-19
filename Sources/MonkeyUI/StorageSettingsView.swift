@@ -46,7 +46,9 @@ struct StorageSettingsView: View {
       }
     }
     .formStyle(.grouped)
-    .frame(minWidth: 420, minHeight: 360, alignment: .top)
+    .scrollDisabled(true)
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(minWidth: 420, maxWidth: 420, alignment: .top)
   }
 
   private var storageLocationBinding: Binding<StorageLocation> {

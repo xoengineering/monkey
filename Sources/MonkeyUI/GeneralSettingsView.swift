@@ -10,7 +10,7 @@ struct GeneralSettingsView: View {
       Section("Default Instructions") {
         TextEditor(text: $defaultInstructions)
           .font(.body)
-          .frame(minHeight: 200)
+          .frame(minHeight: 100)
         Text("Used for new conversations. Each conversation can override this.")
           .font(.caption)
           .foregroundStyle(.secondary)
@@ -31,6 +31,10 @@ struct GeneralSettingsView: View {
       }
     }
     .formStyle(.grouped)
-    .frame(minWidth: 420, minHeight: 320, alignment: .top)
+    .scrollDisabled(true)
+    // Report the content's height as the ideal, so the Settings window fits
+    // each tab and resizes when switching.
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(minWidth: 420, maxWidth: 420, alignment: .top)
   }
 }
