@@ -6,6 +6,10 @@ import SwiftUI
 /// two independent selections, and the command targets whichever is in front.
 public struct ConversationActions {
   public var newConversation: () -> Void
+  /// Titles in current sidebar order, for the Go menu's ⌘1–⌘9 items.
+  public var conversationTitles: [String]
+  /// Selects the conversation at a zero-based sidebar position.
+  public var selectConversation: (Int) -> Void
 }
 
 /// Actions on the sidebar's selected conversation. Published with

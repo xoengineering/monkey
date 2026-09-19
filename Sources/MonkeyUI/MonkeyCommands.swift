@@ -48,5 +48,23 @@ public struct MonkeyCommands: Commands {
     #if os(macOS)
       SidebarCommands()
     #endif
+
+    // ⌘1–⌘9 jump by current sidebar position (latest message first), so the
+    // numbers follow the order as it changes rather than sticking to a title.
+    CommandMenu("Go") {
+      ForEach(0..<9, id: \.self) { position in
+        Button(goMenuTitle(at: position)) {
+          conversationActions?.selectConversation(position)
+        }
+        .keyboardShortcut(KeyEquivalent(Character(String(position + 1))), modifiers: .command)
+        .disabled(position >= (conversationActions?.conversationTitles.count ?? 0))
+      }
+    }
+  }
+
+  private func goMenuTitle(at position: Int) -> String {
+    let titles = conversationActions?.conversationTitles ?? []
+    guard titles.indices.contains(position) else { return "Conversation \(position + 1)" }
+    return titles[position]
   }
 }

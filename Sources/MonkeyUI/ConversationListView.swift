@@ -4,6 +4,9 @@ import SwiftUI
 struct ConversationListView: View {
   var viewModel: ConversationListViewModel
   @Binding var selection: ConversationID?
+  /// Bumped by the parent when it wants keyboard focus moved into the list
+  /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
+  var focusRequest = 0
   @State private var renamingID: ConversationID?
   @State private var renameText = ""
   @State private var pendingDeletion: Conversation?
@@ -29,6 +32,7 @@ struct ConversationListView: View {
       }
     }
     .task { await viewModel.refresh() }
+    .onChange(of: focusRequest) { listFocused = true }
     .alert(
       "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
       presenting: pendingDeletion

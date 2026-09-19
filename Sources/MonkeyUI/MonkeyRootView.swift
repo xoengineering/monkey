@@ -15,6 +15,7 @@ public struct MonkeyRootView: View {
   /// Per window, so it survives switching conversations (the detail view is
   /// recreated per selection) but starts fresh from Settings on relaunch.
   @State private var composerHeight: CGFloat?
+  @State private var sidebarFocusRequest = 0
   #if os(iOS)
     @State private var showingSettings = false
   #endif
@@ -26,9 +27,12 @@ public struct MonkeyRootView: View {
 
   public var body: some View {
     NavigationSplitView {
-      ConversationListView(viewModel: environment.listViewModel, selection: $selection)
-        .id(environment.generation)
-        .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
+      ConversationListView(
+        viewModel: environment.listViewModel, selection: $selection,
+        focusRequest: sidebarFocusRequest
+      )
+      .id(environment.generation)
+      .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
     } detail: {
       let selectedConversation = environment.listViewModel.conversations.first {
         $0.id == selection
@@ -67,7 +71,11 @@ public struct MonkeyRootView: View {
     }
     .textual.imageAttachmentLoader(NoFetchImageAttachmentLoader())
     .focusedSceneValue(
-      \.conversationActions, ConversationActions(newConversation: createConversation)
+      \.conversationActions,
+      ConversationActions(
+        newConversation: createConversation,
+        conversationTitles: environment.listViewModel.conversations.map(\.title),
+        selectConversation: selectConversation(at:))
     )
     .onChange(of: environment.generation) { selection = nil }
     .onChange(of: selection) {
@@ -78,6 +86,13 @@ public struct MonkeyRootView: View {
         SettingsTabsView(defaultInstructions: $defaultInstructions, environment: environment)
       }
     #endif
+  }
+
+  private func selectConversation(at position: Int) {
+    let conversations = environment.listViewModel.conversations
+    guard conversations.indices.contains(position) else { return }
+    selection = conversations[position].id
+    sidebarFocusRequest += 1
   }
 
   private func createConversation() {
