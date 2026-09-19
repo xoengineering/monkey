@@ -24,6 +24,9 @@ struct MessageThreadView: View {
     }
     .scrollPosition($scrollPosition)
     .defaultScrollAnchor(.bottom)
+    // The automatic style draws a 1px separator under the title bar once the
+    // thread scrolls beneath it; soft fades instead of ruling a line.
+    .scrollEdgeEffectStyle(.soft, for: .top)
   }
 
   private func loadOlderPreservingScrollPosition() {
