@@ -8,7 +8,7 @@ struct MessageRowView: View {
 
   var body: some View {
     VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 4) {
-      StructuredText(markdown: message.body)
+      StructuredText(markdown: FencedMarkdown.unwrapped(message.body))
         .textual.structuredTextStyle(.gitHub)
         .textual.codeBlockStyle(.monkeyCode)
         .textual.textSelection(.enabled)
