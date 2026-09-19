@@ -24,6 +24,10 @@ public struct SettingsTabsView: View {
       AdvancedSettingsView(environment: environment)
         .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
     }
+    #if os(macOS)
+      // The tab strip's toolbar material lit up on pointer hover in dark mode.
+      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+    #endif
     .alert(
       "Something Went Wrong",
       isPresented: Binding(
