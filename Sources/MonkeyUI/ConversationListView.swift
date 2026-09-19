@@ -78,6 +78,9 @@ struct ConversationListView: View {
       #endif
     }
     .contentShape(Rectangle())
+    // Finder-style type-select: with the list focused, typing the start of a
+    // title jumps to it.
+    .typeSelectEquivalent(conversation.title)
     // Clicking a row doesn't move keyboard focus off the composer on its own,
     // so selection is handled here: select the row and keep focus in the
     // list (blue selection), so ↑/↓ move, Return renames, and ⌘⌫ deletes.
