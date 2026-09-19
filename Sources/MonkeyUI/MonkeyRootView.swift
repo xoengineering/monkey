@@ -29,18 +29,6 @@ public struct MonkeyRootView: View {
       ConversationListView(viewModel: environment.listViewModel, selection: $selection)
         .id(environment.generation)
         .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
-        .toolbar {
-          ToolbarItem(placement: .primaryAction) {
-            Button("New Conversation", systemImage: "square.and.pencil", action: createConversation)
-          }
-          #if os(iOS)
-            ToolbarItem(placement: .automatic) {
-              Button("Settings", systemImage: "gearshape") {
-                showingSettings = true
-              }
-            }
-          #endif
-        }
     } detail: {
       let selectedConversation = environment.listViewModel.conversations.first {
         $0.id == selection
@@ -62,6 +50,20 @@ public struct MonkeyRootView: View {
       }
       // Keeps the thread and composer from being squeezed by a wide sidebar.
       .navigationSplitViewColumnWidth(min: 400, ideal: 600)
+    }
+    // On the split view, not the sidebar column: items attached to the sidebar
+    // fold into the "»" overflow whenever the sidebar is collapsed.
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Button("New Conversation", systemImage: "square.and.pencil", action: createConversation)
+      }
+      #if os(iOS)
+        ToolbarItem(placement: .automatic) {
+          Button("Settings", systemImage: "gearshape") {
+            showingSettings = true
+          }
+        }
+      #endif
     }
     .textual.imageAttachmentLoader(NoFetchImageAttachmentLoader())
     .focusedSceneValue(
