@@ -28,6 +28,7 @@ public struct MonkeyRootView: View {
     NavigationSplitView {
       ConversationListView(viewModel: environment.listViewModel, selection: $selection)
         .id(environment.generation)
+        .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
         .toolbar {
           ToolbarItem(placement: .primaryAction) {
             Button("New Conversation", systemImage: "square.and.pencil", action: createConversation)
@@ -44,19 +45,23 @@ public struct MonkeyRootView: View {
       let selectedConversation = environment.listViewModel.conversations.first {
         $0.id == selection
       }
-      if let conversation = selectedConversation {
-        ConversationDetailView(
-          conversation: conversation, store: environment.store, backend: environment.backend,
-          isSendingDisabled: environment.isMigrating,
-          focusesComposerOnAppear: conversation.id == newlyCreatedID,
-          composerHeight: $composerHeight,
-          onConversationUpdated: { Task { await environment.listViewModel.refresh() } }
-        )
-        .id(conversation.id)
-      } else {
-        ContentUnavailableView(
-          "No Conversation Selected", systemImage: "bubble.left.and.bubble.right")
+      Group {
+        if let conversation = selectedConversation {
+          ConversationDetailView(
+            conversation: conversation, store: environment.store, backend: environment.backend,
+            isSendingDisabled: environment.isMigrating,
+            focusesComposerOnAppear: conversation.id == newlyCreatedID,
+            composerHeight: $composerHeight,
+            onConversationUpdated: { Task { await environment.listViewModel.refresh() } }
+          )
+          .id(conversation.id)
+        } else {
+          ContentUnavailableView(
+            "No Conversation Selected", systemImage: "bubble.left.and.bubble.right")
+        }
       }
+      // Keeps the thread and composer from being squeezed by a wide sidebar.
+      .navigationSplitViewColumnWidth(min: 400, ideal: 600)
     }
     .textual.imageAttachmentLoader(NoFetchImageAttachmentLoader())
     .focusedSceneValue(
