@@ -28,6 +28,12 @@ struct MessageThreadView: View {
     .focusable(false)
     .scrollPosition($scrollPosition)
     .defaultScrollAnchor(.bottom)
+    // A new last message (the one just sent, then the reply) scrolls into
+    // view. Keyed on the last ID, not the count, so paging in older messages
+    // at the top doesn't yank the thread to the bottom.
+    .onChange(of: viewModel.messages.last?.id) {
+      withAnimation { scrollPosition.scrollTo(edge: .bottom) }
+    }
     // The automatic style draws a 1px separator under the title bar once the
     // thread scrolls beneath it; soft fades instead of ruling a line.
     .scrollEdgeEffectStyle(.soft, for: .top)

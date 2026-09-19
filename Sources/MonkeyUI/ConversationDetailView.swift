@@ -48,10 +48,11 @@ struct ConversationDetailView: View {
     }
     .navigationTitle(viewModel.conversation.title)
     #if os(macOS)
-      // With the sidebar hidden, pointing at the title bar drew a line at the
-      // thread content's top edge — the 27.0 toolbar-over-scroll-view hover
-      // reaction, same as the Settings tab strip (see PLAN.md §6).
-      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+      // Solid, not translucent glass. An explicit background also sidesteps
+      // the 27.0 toolbar-over-scroll-view hover reaction that drew a line at
+      // the thread's top edge with the sidebar hidden (see PLAN.md §6).
+      .toolbarBackground(.background, for: .windowToolbar)
+      .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
     #endif
     .task { await viewModel.load() }
     .alert(
