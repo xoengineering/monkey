@@ -15,16 +15,12 @@ struct AdvancedSettingsView: View {
 
       #if os(macOS)
         Section("Command Line Tool") {
-          Button("Install Command Line Tool…", action: installCommandLineTool)
           if let installedPath {
             Text("Installed at \(installedPath). Run `monkey` from Terminal.")
-              .font(.caption)
-              .foregroundStyle(.secondary)
           } else {
             Text("Installs a symlink to the bundled CLI so you can run `monkey` from Terminal.")
-              .font(.caption)
-              .foregroundStyle(.secondary)
           }
+          Button("Install Command Line Tool…", action: installCommandLineTool)
         }
       #endif
     }
