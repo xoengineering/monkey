@@ -11,8 +11,7 @@ public final class ConversationDetailViewModel {
   public private(set) var canLoadOlderMessages = true
   public private(set) var isLoadingOlder = false
   public private(set) var isSending = false
-  public private(set) var availability: SystemLanguageModel.Availability = .unavailable(
-    .modelNotReady)
+  public private(set) var availability: SystemLanguageModel.Availability
   public var composerText = ""
   public var errorMessage: String?
 
@@ -33,6 +32,9 @@ public final class ConversationDetailViewModel {
   ) {
     self.conversation = conversation
     self.store = store
+    // Read synchronously so the first frame doesn't flash "model not ready"
+    // before `load()` gets to run.
+    self.availability = backend.availability
     self.modelSession = ModelSession(
       backend: backend, store: store, conversation: conversation)
     self.pageSize = pageSize
