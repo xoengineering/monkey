@@ -10,10 +10,7 @@ struct AdvancedSettingsView: View {
   var body: some View {
     Form {
       Section("License") {
-        Text("Monkey is open source under the MIT License.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        Link("View LICENSE.md on GitHub", destination: licenseURL)
+        Text(licenseText)
       }
 
       #if os(macOS)
@@ -39,6 +36,13 @@ struct AdvancedSettingsView: View {
 
   private var licenseURL: URL {
     URL(string: "https://github.com/xoengineering/monkey/blob/main/LICENSE.md")!
+  }
+
+  /// Sentence with an inline link; markdown is the simplest way to get one.
+  private var licenseText: AttributedString {
+    let markdown =
+      "Monkey is open source software with [MIT license](\(licenseURL.absoluteString))."
+    return (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
   }
 
   #if os(macOS)
