@@ -53,15 +53,23 @@ struct ComposerView: View {
         #endif
 
         if viewModel.isSending {
-          Button("Stop", systemImage: "stop.circle.fill") {
-            viewModel.stopSending()
+          // Plain style: the bordered macOS button ignores font/control size
+          // for its icon, so size the label itself.
+          Button(action: viewModel.stopSending) {
+            Label("Stop", systemImage: "stop.circle.fill")
+              .labelStyle(.iconOnly)
+              .font(.largeTitle)
           }
-          .labelStyle(.iconOnly)
+          .buttonStyle(.plain)
+          .foregroundStyle(Color.accentColor)
         } else {
-          Button("Send", systemImage: "arrow.up.circle.fill") {
-            send()
+          Button(action: send) {
+            Label("Send", systemImage: "arrow.up.circle.fill")
+              .labelStyle(.iconOnly)
+              .font(.largeTitle)
           }
-          .labelStyle(.iconOnly)
+          .buttonStyle(.plain)
+          .foregroundStyle(Color.accentColor)
           .disabled(
             viewModel.composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
