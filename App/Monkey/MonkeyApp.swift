@@ -11,6 +11,8 @@ import SwiftUI
 struct MonkeyApp: App {
   @State private var environment: AppEnvironment
   @AppStorage(GeneralSettings.defaultInstructionsKey) private var defaultInstructions = ""
+  @AppStorage(GeneralSettings.textSizeStepKey)
+  private var textSizeStep = GeneralSettings.defaultTextSizeStep
 
   init() {
     #if os(macOS)
@@ -28,6 +30,11 @@ struct MonkeyApp: App {
   var body: some Scene {
     WindowGroup(id: MonkeyRootView.windowID) {
       MonkeyRootView(environment: environment, defaultInstructions: $defaultInstructions)
+        // Text without an explicit font (including Textual's markdown, which
+        // bases itself on the environment font) follows this; views with an
+        // explicit style read `textScale`. ⌘+/⌘− move it.
+        .font(.body(scaledBy: textScale))
+        .environment(\.textScale, textScale)
     }
     .commands {
       MonkeyCommands()
@@ -38,5 +45,10 @@ struct MonkeyApp: App {
         SettingsTabsView(defaultInstructions: $defaultInstructions, environment: environment)
       }
     #endif
+  }
+
+  private var textScale: CGFloat {
+    let scales = GeneralSettings.textScales
+    return scales[min(max(textSizeStep, 0), scales.count - 1)]
   }
 }

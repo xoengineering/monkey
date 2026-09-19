@@ -12,6 +12,7 @@ struct ComposerView: View {
   var maximumHeight: CGFloat
   @AppStorage(GeneralSettings.startingLinesKey)
   private var startingLines = GeneralSettings.defaultStartingLines
+  @Environment(\.textScale) private var textScale
   @FocusState private var isFocused: Bool
   @State private var lineHeight: CGFloat = 17
 
@@ -29,13 +30,13 @@ struct ComposerView: View {
         TextEditor(
           text: Binding(get: { viewModel.composerText }, set: { viewModel.composerText = $0 })
         )
-        .font(.body)
+        .font(.body(scaledBy: textScale))
         .frame(height: editorHeight)
         .background {
           // Measures one line of the editor's font, so the Starting Height
           // setting (in lines) converts to points without hardcoding a size.
           Text("X")
-            .font(.body)
+            .font(.body(scaledBy: textScale))
             .hidden()
             .onGeometryChange(
               for: CGFloat.self, of: { $0.size.height }, action: { lineHeight = $0 })

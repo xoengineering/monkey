@@ -6,6 +6,8 @@ public struct MonkeyCommands: Commands {
   @FocusedValue(\.conversationActions) private var conversationActions
   @FocusedValue(\.selectedConversationActions) private var selectedConversationActions
   @Environment(\.openWindow) private var openWindow
+  @AppStorage(GeneralSettings.textSizeStepKey)
+  private var textSizeStep = GeneralSettings.defaultTextSizeStep
 
   public init() {}
 
@@ -49,6 +51,16 @@ public struct MonkeyCommands: Commands {
       SidebarCommands()
     #endif
 
+    // App-wide and persisted: these move the same setting as the General
+    // tab's Text Size slider.
+    CommandGroup(after: .sidebar) {
+      Divider()
+      Button("Make Text Bigger") { stepTextSize(by: 1) }
+        .keyboardShortcut("+", modifiers: .command)
+      Button("Make Text Smaller") { stepTextSize(by: -1) }
+        .keyboardShortcut("-", modifiers: .command)
+    }
+
     // ⌘1–⌘9 jump by current sidebar position (latest message first), so the
     // numbers follow the order as it changes rather than sticking to a title.
     CommandMenu("Go") {
@@ -60,6 +72,11 @@ public struct MonkeyCommands: Commands {
         .disabled(position >= (conversationActions?.conversationTitles.count ?? 0))
       }
     }
+  }
+
+  private func stepTextSize(by delta: Int) {
+    let last = GeneralSettings.textScales.count - 1
+    textSizeStep = min(max(textSizeStep + delta, 0), last)
   }
 
   private func goMenuTitle(at position: Int) -> String {

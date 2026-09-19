@@ -4,6 +4,8 @@ struct GeneralSettingsView: View {
   @Binding var defaultInstructions: String
   @AppStorage(GeneralSettings.startingLinesKey)
   private var startingLines = GeneralSettings.defaultStartingLines
+  @AppStorage(GeneralSettings.textSizeStepKey)
+  private var textSizeStep = GeneralSettings.defaultTextSizeStep
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -44,6 +46,16 @@ struct GeneralSettingsView: View {
         } footer: {
           Text("Measured in lines of text.")
         }
+
+        Section {
+          Slider(value: textSizeSlider, in: textSizeSliderRange, step: 1)
+            .labelsHidden()
+            .frame(maxWidth: .infinity)
+        } header: {
+          Text("Text Size")
+        } footer: {
+          Text("Also changed by Make Text Bigger and Smaller in the View menu.")
+        }
       }
       .formStyle(.grouped)
       .scrollDisabled(true)
@@ -65,5 +77,16 @@ struct GeneralSettingsView: View {
   private var startingLinesSliderRange: ClosedRange<Double> {
     let range = GeneralSettings.startingLinesRange
     return Double(range.lowerBound)...Double(range.upperBound)
+  }
+
+  private var textSizeSlider: Binding<Double> {
+    Binding(
+      get: { Double(textSizeStep) },
+      set: { textSizeStep = Int($0.rounded()) }
+    )
+  }
+
+  private var textSizeSliderRange: ClosedRange<Double> {
+    0...Double(GeneralSettings.textScales.count - 1)
   }
 }

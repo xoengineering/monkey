@@ -11,6 +11,7 @@ struct ConversationListView: View {
   @State private var renameText = ""
   @State private var pendingDeletion: Conversation?
   @State private var hoveredID: ConversationID?
+  @Environment(\.textScale) private var textScale
   @FocusState private var listFocused: Bool
   @FocusState private var renameFieldFocused: Bool
 
@@ -65,7 +66,7 @@ struct ConversationListView: View {
           // entering rename mode doesn't grow the row and shift its neighbors.
           .frame(height: titleHeight, alignment: .leading)
         Text("\(conversation.messageCount) messages")
-          .font(.caption)
+          .font(.caption(scaledBy: textScale))
           .foregroundStyle(.secondary)
       }
       .padding(.vertical, 2)
@@ -121,6 +122,7 @@ struct ConversationListView: View {
     if renamingID == conversation.id {
       TextField("Title", text: $renameText)
         .textFieldStyle(.plain)
+        .font(.body(scaledBy: textScale))
         .focused($renameFieldFocused)
         // Focus has to be requested once the field exists; setting the
         // FocusState before it's in the hierarchy is silently dropped.
@@ -134,13 +136,15 @@ struct ConversationListView: View {
           return .handled
         }
     } else {
+      // Explicit: the root font doesn't reach into List rows on macOS.
       Text(conversation.title)
+        .font(.body(scaledBy: textScale))
     }
   }
 
   /// Tall enough for a plain-style body TextField (measured 3pt taller than
   /// the Text it replaces).
-  private let titleHeight: CGFloat = 22
+  private var titleHeight: CGFloat { 22 * textScale }
 
   private var selectedConversation: Conversation? {
     viewModel.conversations.first { $0.id == selection }

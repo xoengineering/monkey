@@ -4,6 +4,7 @@ import Textual
 
 struct MessageRowView: View {
   let message: Message
+  @Environment(\.textScale) private var textScale
 
   var body: some View {
     VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 4) {
@@ -16,11 +17,11 @@ struct MessageRowView: View {
 
       if message.status == .cancelled {
         Label("Cancelled", systemImage: "xmark.circle")
-          .font(.caption)
+          .font(.caption(scaledBy: textScale))
           .foregroundStyle(.secondary)
       } else if message.status == .failed {
         Label(message.error ?? "Failed", systemImage: "exclamationmark.triangle")
-          .font(.caption)
+          .font(.caption(scaledBy: textScale))
           .foregroundStyle(.red)
       }
     }
