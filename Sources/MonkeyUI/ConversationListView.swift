@@ -25,6 +25,11 @@ struct ConversationListView: View {
         List(viewModel.conversations, selection: $selection) { conversation in
           row(for: conversation)
         }
+        // Breathing room so a selected first row isn't flush against the
+        // title bar. (`contentMargins` is ignored by List on macOS.)
+        .safeAreaInset(edge: .top, spacing: 0) {
+          Color.clear.frame(height: 10)
+        }
         .focused($listFocused)
         // Return and ⌘⌫ arrive as File-menu key equivalents, not key presses
         // on the list, because `.onKeyPress`/`.onDeleteCommand` on a `List`
