@@ -7,34 +7,46 @@ struct GeneralSettingsView: View {
 
   var body: some View {
     Form {
-      Section("Default Instructions") {
+      Section {
+        // Fixed height so that the editor scrolls long text internally
+        // instead of growing the window height
         TextEditor(text: $defaultInstructions)
           .font(.body)
-          .frame(minHeight: 100)
+          .frame(height: 100)
+      } header: {
+        Text("Default Instructions")
+      } footer: {
         Text("Used for new conversations. Each conversation can override this.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
       }
 
-      Section("Message Field") {
-        Stepper(
-          "Starting Height: ^[\(startingLines) line](inflect: true)",
-          value: $startingLines, in: GeneralSettings.startingLinesRange)
-        Text(
-          """
-          Drag the border above the message field to resize it. \
-          It never grows past the window, less room for the message list.
-          """
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
+      Section {
+        Slider(value: startingLinesSlider, in: startingLinesSliderRange, step: 1)
+          .labelsHidden()
+          .frame(maxWidth: .infinity)
+      } header: {
+        Text("Compose Field Height")
+      } footer: {
+        Text("Measured in lines of text.")
       }
     }
     .formStyle(.grouped)
     .scrollDisabled(true)
-    // Report the content's height as the ideal, so the Settings window fits
-    // each tab and resizes when switching.
+    // Report the content's height as the ideal,
+    // so the Settings window fits each tab and resizes when switching.
     .fixedSize(horizontal: false, vertical: true)
     .frame(minWidth: 420, maxWidth: 420, alignment: .top)
+  }
+
+  /// `Slider` binds a floating-point value; the setting is whole lines.
+  private var startingLinesSlider: Binding<Double> {
+    Binding(
+      get: { Double(startingLines) },
+      set: { startingLines = Int($0.rounded()) }
+    )
+  }
+
+  private var startingLinesSliderRange: ClosedRange<Double> {
+    let range = GeneralSettings.startingLinesRange
+    return Double(range.lowerBound)...Double(range.upperBound)
   }
 }
