@@ -51,6 +51,15 @@ public struct MonkeyCommands: Commands {
       SidebarCommands()
     #endif
 
+    CommandGroup(after: .textEditing) {
+      Button("Search Conversations", systemImage: "magnifyingglass") {
+        conversationActions?.searchConversations()
+      }
+      .keyboardShortcut("f", modifiers: .command)
+      .disabled(conversationActions == nil)
+      .labelStyle(.titleAndIcon)
+    }
+
     // App-wide and persisted: these move the same setting as the General
     // tab's Text Size slider.
     CommandGroup(after: .sidebar) {

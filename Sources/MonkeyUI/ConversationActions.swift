@@ -10,6 +10,8 @@ public struct ConversationActions {
   public var conversationTitles: [String]
   /// Selects the conversation at a zero-based sidebar position.
   public var selectConversation: (Int) -> Void
+  /// Presents and focuses the sidebar's search field (⌘F).
+  public var searchConversations: () -> Void
 }
 
 /// Actions on the sidebar's selected conversation. Published with

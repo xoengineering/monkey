@@ -7,10 +7,14 @@ struct ConversationListView: View {
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
+  /// Bumped by the parent to present the search field (⌘F).
+  var searchRequest = 0
+  @State private var isSearchPresented = false
   @State private var renamingID: ConversationID?
   @State private var renameText = ""
   @State private var pendingDeletion: Conversation?
   @State private var hoveredID: ConversationID?
+  @State private var searchText = ""
   @Environment(\.textScale) private var textScale
   @FocusState private var listFocused: Bool
   @FocusState private var renameFieldFocused: Bool
@@ -22,9 +26,13 @@ struct ConversationListView: View {
           "No Conversations", systemImage: "bubble.left.and.bubble.right",
           description: Text("Create a new conversation to get started."))
       } else {
-        List(viewModel.conversations, selection: $selection) { conversation in
+        List(filteredConversations, selection: $selection) { conversation in
           row(for: conversation)
         }
+        .searchable(
+          text: $searchText, isPresented: $isSearchPresented, placement: .sidebar,
+          prompt: "Search"
+        )
         // Breathing room so a selected first row isn't flush against the
         // title bar. (`contentMargins` is ignored by List on macOS.)
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -39,6 +47,7 @@ struct ConversationListView: View {
     }
     .task { await viewModel.refresh() }
     .onChange(of: focusRequest) { listFocused = true }
+    .onChange(of: searchRequest) { isSearchPresented = true }
     .alert(
       "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
       presenting: pendingDeletion
@@ -150,6 +159,13 @@ struct ConversationListView: View {
   /// Tall enough for a plain-style body TextField (measured 3pt taller than
   /// the Text it replaces).
   private var titleHeight: CGFloat { 22 * textScale }
+
+  /// Title search (v1; message bodies are `monkey search`'s job, PLAN.md §6).
+  private var filteredConversations: [Conversation] {
+    let query = searchText.trimmingCharacters(in: .whitespaces)
+    guard !query.isEmpty else { return viewModel.conversations }
+    return viewModel.conversations.filter { $0.title.localizedCaseInsensitiveContains(query) }
+  }
 
   private var selectedConversation: Conversation? {
     viewModel.conversations.first { $0.id == selection }

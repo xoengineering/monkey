@@ -16,6 +16,7 @@ public struct MonkeyRootView: View {
   /// recreated per selection) but starts fresh from Settings on relaunch.
   @State private var composerHeight: CGFloat?
   @State private var sidebarFocusRequest = 0
+  @State private var sidebarSearchRequest = 0
   #if os(iOS)
     @State private var showingSettings = false
   #endif
@@ -29,7 +30,7 @@ public struct MonkeyRootView: View {
     NavigationSplitView {
       ConversationListView(
         viewModel: environment.listViewModel, selection: $selection,
-        focusRequest: sidebarFocusRequest
+        focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest
       )
       .id(environment.generation)
       .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
@@ -75,7 +76,8 @@ public struct MonkeyRootView: View {
       ConversationActions(
         newConversation: createConversation,
         conversationTitles: environment.listViewModel.conversations.map(\.title),
-        selectConversation: selectConversation(at:))
+        selectConversation: selectConversation(at:),
+        searchConversations: { sidebarSearchRequest += 1 })
     )
     .onChange(of: environment.generation) { selection = nil }
     .onChange(of: selection) {
