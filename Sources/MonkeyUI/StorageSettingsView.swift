@@ -52,8 +52,7 @@ struct StorageSettingsView: View {
       Form {
         Section("Data Folder") {
           Text(environment.store.rootURL.path)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .monospaced()
           #if os(macOS)
             Button("Show Data Folder in Finder") {
               NSWorkspace.shared.activateFileViewerSelecting([environment.store.rootURL])
