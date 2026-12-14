@@ -16,6 +16,12 @@ import Testing
     #expect(reparsed == original)
   }
 
+  @Test func carriesRoundedMillisecondsIntoTheNextSecond() throws {
+    let base = try #require(ISO8601Milliseconds.date(from: "2026-12-08T08:19:14.999Z"))
+    let date = base.addingTimeInterval(0.0007)
+    #expect(ISO8601Milliseconds.string(from: date) == "2026-12-08T08:19:15.000Z")
+  }
+
   @Test func rejectsMalformedStrings() {
     #expect(ISO8601Milliseconds.date(from: "") == nil)
     #expect(ISO8601Milliseconds.date(from: "2026-09-15T14-32-08.123Z") == nil)

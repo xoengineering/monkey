@@ -14,9 +14,14 @@ public enum ISO8601Milliseconds {
   }()
 
   public static func string(from date: Date) -> String {
+    // Round to whole milliseconds before splitting into components, so .9995s
+    // and up carries into the next second instead of printing as ".1000".
+    let totalMilliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+    let wholeSeconds = (totalMilliseconds / 1000).rounded(.down)
+    let milliseconds = Int(totalMilliseconds - wholeSeconds * 1000)
     let components = utcCalendar.dateComponents(
-      [.year, .month, .day, .hour, .minute, .second, .nanosecond], from: date)
-    let milliseconds = Int((Double(components.nanosecond ?? 0) / 1_000_000).rounded())
+      [.year, .month, .day, .hour, .minute, .second],
+      from: Date(timeIntervalSince1970: wholeSeconds))
     return String(
       format: "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
       components.year ?? 0, components.month ?? 0, components.day ?? 0,

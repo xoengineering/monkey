@@ -15,6 +15,12 @@ import Testing
     #expect(parsed == original)
   }
 
+  @Test func carriesRoundedMillisecondsIntoTheNextSecond() throws {
+    let base = try #require(TimestampedName(parsing: "2026-12-08T08-19-14.999Z-k7x2q9"))
+    let name = TimestampedName(timestamp: base.timestamp.addingTimeInterval(0.0007), key: "k7x2q9")
+    #expect(name.description == "2026-12-08T08-19-15.000Z-k7x2q9")
+  }
+
   @Test func rejectsMalformedStrings() {
     #expect(TimestampedName(parsing: "") == nil)
     #expect(TimestampedName(parsing: "not-a-timestamp-at-all") == nil)
