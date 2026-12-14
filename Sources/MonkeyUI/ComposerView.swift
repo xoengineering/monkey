@@ -84,7 +84,9 @@ struct ComposerView: View {
     // alone won't do it: it only resolves initial focus and never takes focus away
     // from a list that already has it.
     .onAppear {
-      if focusesOnAppear { focusedPane.wrappedValue = .composer }
+      // A turn later: set during onAppear, focus lands before the new editor is
+      // in the window and SwiftUI drops it to nil ~20 ms later.
+      if focusesOnAppear { Task { focusedPane.wrappedValue = .composer } }
     }
   }
 

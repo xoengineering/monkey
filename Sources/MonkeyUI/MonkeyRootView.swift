@@ -150,6 +150,9 @@ public struct MonkeyRootView: View {
   private func createConversation() {
     Task {
       if let conversation = await environment.listViewModel.createConversation() {
+        // The new composer takes focus as it appears (ComposerView); mark that
+        // as requested so the Tab-out-of-search redirect leaves it alone.
+        if focusedPane != .composer { requestedPane = .composer }
         newlyCreatedID = conversation.id
         selection = conversation.id
       }
