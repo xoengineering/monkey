@@ -73,6 +73,22 @@ public struct MonkeyCommands: Commands {
     // ⌘1–⌘9 jump by current sidebar position (latest message first), so the
     // numbers follow the order as it changes rather than sticking to a title.
     CommandMenu("Go") {
+      // ⌥⌘← / ⌥⌘→ do the same from MonkeyRootView; a menu item holds one
+      // shortcut only.
+      Button("Conversation List") {
+        conversationActions?.focusConversationList()
+      }
+      .keyboardShortcut("0", modifiers: .command)
+      .disabled(conversationActions == nil)
+
+      Button("Message Field") {
+        conversationActions?.focusMessageField?()
+      }
+      .keyboardShortcut("l", modifiers: .command)
+      .disabled(conversationActions?.focusMessageField == nil)
+
+      Divider()
+
       ForEach(0..<9, id: \.self) { position in
         Button(goMenuTitle(at: position)) {
           conversationActions?.selectConversation(position)

@@ -18,6 +18,9 @@ public struct MonkeyRootView: View {
   @State private var sidebarFocusRequest = 0
   @State private var sidebarSearchRequest = 0
   @FocusState private var focusedPane: FocusedPane?
+  /// The pane a shortcut just asked for, so the Tab-out-of-search redirect
+  /// below can tell a deliberate move from the system's key-view loop.
+  @State private var requestedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
   #endif
@@ -78,19 +81,32 @@ public struct MonkeyRootView: View {
       #endif
     }
     .textual.imageAttachmentLoader(NoFetchImageAttachmentLoader())
-    .focusedSceneValue(
-      \.conversationActions,
-      ConversationActions(
-        newConversation: createConversation,
-        conversationTitles: environment.listViewModel.conversations.map(\.title),
-        selectConversation: selectConversation(at:),
-        searchConversations: { sidebarSearchRequest += 1 })
-    )
+    .focusedSceneValue(\.conversationActions, conversationActions)
+    #if os(macOS)
+      // Second shortcuts for the Go menu's Conversation List (⌘0) and
+      // Message Field (⌘L) items. Zero-size and transparent rather than
+      // `.hidden()`, which would also switch off their shortcuts.
+      .background {
+        Group {
+          Button("Conversation List", action: focusConversationList)
+          .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+          Button("Message Field", action: focusMessageField)
+          .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+          .disabled(selection == nil)
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
+      }
+    #endif
     .onChange(of: environment.generation) { selection = nil }
     // Tab out of the search field should land in the filtered list; the
     // system key-view loop sends it to the composer instead, so redirect.
     .onChange(of: focusedPane) { previous, current in
-      if previous == .search, current == .composer { focusedPane = .list }
+      // ⌘L / ⌥⌘→ ask for the composer on purpose; leave those alone.
+      let wasRequested = current == requestedPane
+      requestedPane = nil
+      if previous == .search, current == .composer, !wasRequested { focusedPane = .list }
     }
     .onChange(of: selection) {
       if selection != newlyCreatedID { newlyCreatedID = nil }
@@ -102,11 +118,33 @@ public struct MonkeyRootView: View {
     #endif
   }
 
+  private var conversationActions: ConversationActions {
+    var focusComposer: (() -> Void)?
+    if selection != nil { focusComposer = { focusMessageField() } }
+    return ConversationActions(
+      newConversation: createConversation,
+      conversationTitles: environment.listViewModel.conversations.map(\.title),
+      selectConversation: selectConversation(at:),
+      searchConversations: { sidebarSearchRequest += 1 },
+      focusConversationList: focusConversationList,
+      focusMessageField: focusComposer)
+  }
+
   private func selectConversation(at position: Int) {
     let conversations = environment.listViewModel.conversations
     guard conversations.indices.contains(position) else { return }
     selection = conversations[position].id
     sidebarFocusRequest += 1
+  }
+
+  private func focusConversationList() {
+    focusedPane = .list
+  }
+
+  private func focusMessageField() {
+    // Only when focus will actually change, or onChange never clears it.
+    if focusedPane != .composer { requestedPane = .composer }
+    focusedPane = .composer
   }
 
   private func createConversation() {

@@ -12,6 +12,11 @@ public struct ConversationActions {
   public var selectConversation: (Int) -> Void
   /// Presents and focuses the sidebar's search field (⌘F).
   public var searchConversations: () -> Void
+  /// Moves keyboard focus to the sidebar's conversation list (⌘0, ⌥⌘←).
+  public var focusConversationList: () -> Void
+  /// Moves keyboard focus to the message field (⌘L, ⌥⌘→). Nil when no
+  /// conversation is selected, so there's no message field to focus.
+  public var focusMessageField: (() -> Void)?
 }
 
 /// Actions on the sidebar's selected conversation. Published with
