@@ -6,6 +6,7 @@ struct ConversationDetailView: View {
   @State private var viewModel: ConversationDetailViewModel
   var isSendingDisabled = false
   var focusesComposerOnAppear = false
+  var focusedPane: FocusState<FocusedPane?>.Binding
   @Binding var composerHeight: CGFloat?
   @State private var containerHeight: CGFloat = 0
 
@@ -18,6 +19,7 @@ struct ConversationDetailView: View {
     conversation: Conversation, store: ConversationStore, backend: any ChatBackend,
     isSendingDisabled: Bool = false,
     focusesComposerOnAppear: Bool = false,
+    focusedPane: FocusState<FocusedPane?>.Binding,
     composerHeight: Binding<CGFloat?>,
     onConversationUpdated: (() -> Void)? = nil
   ) {
@@ -27,6 +29,7 @@ struct ConversationDetailView: View {
         onConversationUpdated: onConversationUpdated))
     self.isSendingDisabled = isSendingDisabled
     self.focusesComposerOnAppear = focusesComposerOnAppear
+    self.focusedPane = focusedPane
     self._composerHeight = composerHeight
   }
 
@@ -40,7 +43,8 @@ struct ConversationDetailView: View {
           ComposerView(
             viewModel: viewModel, isSendingDisabled: isSendingDisabled,
             focusesOnAppear: focusesComposerOnAppear,
-            height: $composerHeight, maximumHeight: maximumComposerHeight)
+            height: $composerHeight, maximumHeight: maximumComposerHeight,
+            focusedPane: focusedPane)
         }
         .onGeometryChange(
           for: CGFloat.self, of: { $0.size.height }, action: { containerHeight = $0 })

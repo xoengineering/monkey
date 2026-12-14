@@ -17,6 +17,7 @@ public struct MonkeyRootView: View {
   @State private var composerHeight: CGFloat?
   @State private var sidebarFocusRequest = 0
   @State private var sidebarSearchRequest = 0
+  @FocusState private var focusedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
   #endif
@@ -30,10 +31,14 @@ public struct MonkeyRootView: View {
     NavigationSplitView {
       ConversationListView(
         viewModel: environment.listViewModel, selection: $selection,
-        focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest
+        focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest,
+        focusedPane: $focusedPane
       )
       .id(environment.generation)
       .navigationSplitViewColumnWidth(min: 180, ideal: 240, max: 360)
+      // Tab treats sidebar (search + list) and detail as two units, so Tab
+      // from a list row goes to the composer, not back up to the search field.
+      .focusSection()
     } detail: {
       let selectedConversation = environment.listViewModel.conversations.first {
         $0.id == selection
@@ -44,6 +49,7 @@ public struct MonkeyRootView: View {
             conversation: conversation, store: environment.store, backend: environment.backend,
             isSendingDisabled: environment.isMigrating,
             focusesComposerOnAppear: conversation.id == newlyCreatedID,
+            focusedPane: $focusedPane,
             composerHeight: $composerHeight,
             onConversationUpdated: { Task { await environment.listViewModel.refresh() } }
           )
@@ -55,6 +61,7 @@ public struct MonkeyRootView: View {
       }
       // Keeps the thread and composer from being squeezed by a wide sidebar.
       .navigationSplitViewColumnWidth(min: 400, ideal: 600)
+      .focusSection()
     }
     // On the split view, not the sidebar column: items attached to the sidebar
     // fold into the "»" overflow whenever the sidebar is collapsed.
@@ -80,6 +87,11 @@ public struct MonkeyRootView: View {
         searchConversations: { sidebarSearchRequest += 1 })
     )
     .onChange(of: environment.generation) { selection = nil }
+    // Tab out of the search field should land in the filtered list; the
+    // system key-view loop sends it to the composer instead, so redirect.
+    .onChange(of: focusedPane) { previous, current in
+      if previous == .search, current == .composer { focusedPane = .list }
+    }
     .onChange(of: selection) {
       if selection != newlyCreatedID { newlyCreatedID = nil }
     }

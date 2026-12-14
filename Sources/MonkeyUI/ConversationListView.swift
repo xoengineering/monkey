@@ -9,6 +9,7 @@ struct ConversationListView: View {
   var focusRequest = 0
   /// Bumped by the parent to present the search field (⌘F).
   var searchRequest = 0
+  var focusedPane: FocusState<FocusedPane?>.Binding
   @State private var isSearchPresented = false
   @State private var renamingID: ConversationID?
   @State private var renameText = ""
@@ -16,7 +17,6 @@ struct ConversationListView: View {
   @State private var hoveredID: ConversationID?
   @State private var searchText = ""
   @Environment(\.textScale) private var textScale
-  @FocusState private var listFocused: Bool
   @FocusState private var renameFieldFocused: Bool
 
   var body: some View {
@@ -33,12 +33,13 @@ struct ConversationListView: View {
           text: $searchText, isPresented: $isSearchPresented, placement: .sidebar,
           prompt: "Search"
         )
+        .searchFocused(focusedPane, equals: .search)
         // Breathing room so a selected first row isn't flush against the
         // title bar. (`contentMargins` is ignored by List on macOS.)
         .safeAreaInset(edge: .top, spacing: 0) {
           Color.clear.frame(height: 10)
         }
-        .focused($listFocused)
+        .focused(focusedPane, equals: .list)
         // Return and ⌘⌫ arrive as File-menu key equivalents, not key presses
         // on the list, because `.onKeyPress`/`.onDeleteCommand` on a `List`
         // never fired here even with the list focused.
@@ -46,8 +47,20 @@ struct ConversationListView: View {
       }
     }
     .task { await viewModel.refresh() }
-    .onChange(of: focusRequest) { listFocused = true }
-    .onChange(of: searchRequest) { isSearchPresented = true }
+    .onChange(of: focusRequest) { focusedPane.wrappedValue = .list }
+    .onChange(of: searchRequest) {
+      // Presenting alone doesn't refocus a field that's already showing a
+      // filter; the focus binding does.
+      isSearchPresented = true
+      focusedPane.wrappedValue = .search
+    }
+    // Arriving in the list (Tab or Return out of the search field) lands on
+    // the first match, so ↑/↓ take over from there.
+    .onChange(of: focusedPane.wrappedValue) { selectFirstFilteredIfSelectionHidden() }
+    .onSubmit(of: .search) {
+      focusedPane.wrappedValue = .list
+      selectFirstFilteredIfSelectionHidden()
+    }
     .alert(
       "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
       presenting: pendingDeletion
@@ -107,7 +120,7 @@ struct ConversationListView: View {
     .onTapGesture {
       guard renamingID != conversation.id else { return }
       selection = conversation.id
-      listFocused = true
+      focusedPane.wrappedValue = .list
     }
     .onHover { isHovering in
       if isHovering {
@@ -171,6 +184,13 @@ struct ConversationListView: View {
     viewModel.conversations.first { $0.id == selection }
   }
 
+  private func selectFirstFilteredIfSelectionHidden() {
+    guard focusedPane.wrappedValue == .list else { return }
+    let filtered = filteredConversations
+    guard !filtered.contains(where: { $0.id == selection }) else { return }
+    selection = filtered.first?.id
+  }
+
   private var selectedConversationActions: SelectedConversationActions? {
     guard let selected = selectedConversation else { return nil }
     return SelectedConversationActions(
@@ -197,13 +217,13 @@ struct ConversationListView: View {
   private func commitRename(_ conversation: Conversation) {
     let title = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
     renamingID = nil
-    listFocused = true
+    focusedPane.wrappedValue = .list
     guard !title.isEmpty, title != conversation.title else { return }
     Task { await viewModel.rename(conversation, to: title) }
   }
 
   private func cancelRename() {
     renamingID = nil
-    listFocused = true
+    focusedPane.wrappedValue = .list
   }
 }

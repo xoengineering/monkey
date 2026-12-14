@@ -13,7 +13,7 @@ struct ComposerView: View {
   @AppStorage(GeneralSettings.startingLinesKey)
   private var startingLines = GeneralSettings.defaultStartingLines
   @Environment(\.textScale) private var textScale
-  @FocusState private var isFocused: Bool
+  var focusedPane: FocusState<FocusedPane?>.Binding
   @State private var lineHeight: CGFloat = 17
 
   /// `TextEditor`'s own vertical text-container padding, so N lines of text
@@ -41,7 +41,7 @@ struct ComposerView: View {
             .onGeometryChange(
               for: CGFloat.self, of: { $0.size.height }, action: { lineHeight = $0 })
         }
-        .focused($isFocused)
+        .focused(focusedPane, equals: .composer)
         .onSubmit(send)
         #if os(macOS)
           .onKeyPress(.return, phases: .down) { press in
@@ -84,7 +84,7 @@ struct ComposerView: View {
     // alone won't do it: it only resolves initial focus and never takes focus away
     // from a list that already has it.
     .onAppear {
-      if focusesOnAppear { isFocused = true }
+      if focusesOnAppear { focusedPane.wrappedValue = .composer }
     }
   }
 
