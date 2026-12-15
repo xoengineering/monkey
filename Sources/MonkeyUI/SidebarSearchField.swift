@@ -31,8 +31,9 @@ struct SidebarSearchField: View {
       }
     }
     .font(.body(scaledBy: textScale))
-    .padding(.horizontal, 6 * textScale)
+    // Extra side padding keeps the icons clear of the capsule's round ends.
+    .padding(.horizontal, 8 * textScale)
     .padding(.vertical, 4 * textScale)
-    .background(.quaternary, in: RoundedRectangle(cornerRadius: 6 * textScale))
+    .background(.quaternary, in: Capsule())
   }
 }
