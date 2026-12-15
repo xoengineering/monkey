@@ -17,6 +17,13 @@ struct SidebarSearchField: View {
         .textFieldStyle(.plain)
         .focused(focusedPane, equals: .search)
         .onSubmit(onSubmit)
+        // Tab goes down into the list. Left to the system's key-view loop it
+        // goes to the message field instead. ⇧Tab and others pass through.
+        .onKeyPress(.tab, phases: .down) { press in
+          guard press.modifiers.isEmpty else { return .ignored }
+          focusedPane.wrappedValue = .list
+          return .handled
+        }
         // Escape clears, like the system search field.
         .onKeyPress(.escape) {
           guard !text.isEmpty else { return .ignored }

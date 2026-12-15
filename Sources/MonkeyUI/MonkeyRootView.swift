@@ -20,9 +20,6 @@ public struct MonkeyRootView: View {
   /// The sidebar's title filter, per window.
   @State private var searchText = ""
   @FocusState private var focusedPane: FocusedPane?
-  /// The pane a shortcut just asked for, so the Tab-out-of-search redirect
-  /// below can tell a deliberate move from the system's key-view loop.
-  @State private var requestedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
   #endif
@@ -107,14 +104,6 @@ public struct MonkeyRootView: View {
       selection = nil
       searchText = ""
     }
-    // Tab out of the search field should land in the filtered list; the
-    // system key-view loop sends it to the composer instead, so redirect.
-    .onChange(of: focusedPane) { previous, current in
-      // ⌘L / ⌥⌘→ ask for the composer on purpose; leave those alone.
-      let wasRequested = current == requestedPane
-      requestedPane = nil
-      if previous == .search, current == .composer, !wasRequested { focusedPane = .list }
-    }
     .onChange(of: selection) {
       if selection != newlyCreatedID { newlyCreatedID = nil }
     }
@@ -160,8 +149,6 @@ public struct MonkeyRootView: View {
   }
 
   private func focusMessageField() {
-    // Only when focus will actually change, or onChange never clears it.
-    if focusedPane != .composer { requestedPane = .composer }
     focusedPane = .composer
   }
 
@@ -179,9 +166,6 @@ public struct MonkeyRootView: View {
   private func createConversation() {
     Task {
       if let conversation = await environment.listViewModel.createConversation() {
-        // The new composer takes focus as it appears (ComposerView); mark that
-        // as requested so the Tab-out-of-search redirect leaves it alone.
-        if focusedPane != .composer { requestedPane = .composer }
         newlyCreatedID = conversation.id
         selection = conversation.id
       }
