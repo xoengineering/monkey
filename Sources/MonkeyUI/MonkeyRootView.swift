@@ -89,6 +89,8 @@ public struct MonkeyRootView: View {
     .textual.imageAttachmentLoader(NoFetchImageAttachmentLoader())
     .focusedSceneValue(\.conversationActions, conversationActions)
     #if os(macOS)
+      // ⌘M would minimize the window and leave the delete confirmation behind.
+      .windowMinimizeBehavior(pendingDeletion == nil ? .automatic : .disabled)
       // Second shortcuts for the Go menu's Conversation List (⌘0) and
       // Message Field (⌘L) items. Zero-size and transparent rather than
       // `.hidden()`, which would also switch off their shortcuts.
