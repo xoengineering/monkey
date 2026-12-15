@@ -25,27 +25,35 @@ struct ConversationListView: View {
           "No Conversations", systemImage: "bubble.left.and.bubble.right",
           description: Text("Create a new conversation to get started."))
       } else {
-        List(filteredConversations, selection: $selection) { conversation in
-          row(for: conversation)
-        }
-        // Breathing room so a selected first row isn't flush against the
-        // search field. (`contentMargins` is ignored by List on macOS.)
-        .safeAreaInset(edge: .top, spacing: 0) {
-          Color.clear.frame(height: 10)
-        }
-        .focused(focusedPane, equals: .list)
-        .safeAreaInset(edge: .top, spacing: 0) {
-          SidebarSearchField(text: $searchText, focusedPane: focusedPane) {
-            focusedPane.wrappedValue = .list
-            selectFirstFilteredIfSelectionHidden()
+        ScrollViewReader { scrollProxy in
+          List(filteredConversations, selection: $selection) { conversation in
+            row(for: conversation)
           }
-          .padding(.horizontal, 10)
-          .padding(.top, 10)
+          // ↑/↓ scroll the list themselves; ⌘1–9 and ⇧⌘[ / ⇧⌘] select from
+          // outside it, so bring the selected row into view (minimal scroll).
+          .onChange(of: selection) {
+            guard let selection else { return }
+            withAnimation { scrollProxy.scrollTo(selection) }
+          }
+          // Breathing room so a selected first row isn't flush against the
+          // search field. (`contentMargins` is ignored by List on macOS.)
+          .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 10)
+          }
+          .focused(focusedPane, equals: .list)
+          .safeAreaInset(edge: .top, spacing: 0) {
+            SidebarSearchField(text: $searchText, focusedPane: focusedPane) {
+              focusedPane.wrappedValue = .list
+              selectFirstFilteredIfSelectionHidden()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+          }
+          // Return and ⌘⌫ arrive as File-menu key equivalents, not key presses
+          // on the list, because `.onKeyPress`/`.onDeleteCommand` on a `List`
+          // never fired here even with the list focused.
+          .focusedValue(\.selectedConversationActions, selectedConversationActions)
         }
-        // Return and ⌘⌫ arrive as File-menu key equivalents, not key presses
-        // on the list, because `.onKeyPress`/`.onDeleteCommand` on a `List`
-        // never fired here even with the list focused.
-        .focusedValue(\.selectedConversationActions, selectedConversationActions)
       }
     }
     .task { await viewModel.refresh() }
