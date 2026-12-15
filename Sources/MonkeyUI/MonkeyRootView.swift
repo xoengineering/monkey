@@ -17,6 +17,8 @@ public struct MonkeyRootView: View {
   @State private var composerHeight: CGFloat?
   @State private var sidebarFocusRequest = 0
   @State private var sidebarSearchRequest = 0
+  /// The sidebar's title filter, per window.
+  @State private var searchText = ""
   @FocusState private var focusedPane: FocusedPane?
   /// The pane a shortcut just asked for, so the Tab-out-of-search redirect
   /// below can tell a deliberate move from the system's key-view loop.
@@ -33,7 +35,7 @@ public struct MonkeyRootView: View {
   public var body: some View {
     NavigationSplitView {
       ConversationListView(
-        viewModel: environment.listViewModel, selection: $selection,
+        viewModel: environment.listViewModel, selection: $selection, searchText: $searchText,
         focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest,
         focusedPane: $focusedPane
       )
@@ -99,7 +101,12 @@ public struct MonkeyRootView: View {
         .accessibilityHidden(true)
       }
     #endif
-    .onChange(of: environment.generation) { selection = nil }
+    // A new storage generation rebuilds the sidebar (`.id`), which used to
+    // reset the filter when it lived there; keep doing that.
+    .onChange(of: environment.generation) {
+      selection = nil
+      searchText = ""
+    }
     // Tab out of the search field should land in the filtered list; the
     // system key-view loop sends it to the composer instead, so redirect.
     .onChange(of: focusedPane) { previous, current in
@@ -139,11 +146,13 @@ public struct MonkeyRootView: View {
     sidebarFocusRequest += 1
   }
 
+  /// Steps through what the sidebar shows, so a search filter is respected.
   private func selectConversation(offsetBy offset: Int) {
-    let conversations = environment.listViewModel.conversations
+    let conversations = environment.listViewModel.conversations.matching(searchText)
     let current = conversations.firstIndex { $0.id == selection }
     guard let position = conversations.index(cycling: offset, from: current) else { return }
-    selectConversation(at: position)
+    selection = conversations[position].id
+    sidebarFocusRequest += 1
   }
 
   private func focusConversationList() {

@@ -4,6 +4,8 @@ import SwiftUI
 struct ConversationListView: View {
   var viewModel: ConversationListViewModel
   @Binding var selection: ConversationID?
+  /// Owned by the parent so ⇧⌘[ / ⇧⌘] step through the same filtered list.
+  @Binding var searchText: String
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
@@ -14,7 +16,6 @@ struct ConversationListView: View {
   @State private var renameText = ""
   @State private var pendingDeletion: Conversation?
   @State private var hoveredID: ConversationID?
-  @State private var searchText = ""
   @Environment(\.textScale) private var textScale
   @FocusState private var renameFieldFocused: Bool
 
