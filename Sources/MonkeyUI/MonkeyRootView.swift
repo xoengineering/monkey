@@ -7,7 +7,8 @@ public struct MonkeyRootView: View {
 
   var environment: AppEnvironment
   @Binding var defaultInstructions: String
-  @State private var selection: ConversationID?
+  /// The sidebar's selection; several with ⌘-click, ⇧-click, ⇧↑/↓.
+  @State private var selection: Set<ConversationID> = []
   /// The conversation just created here, whose composer should take focus
   /// when its detail view appears. Cleared once the selection moves on, so
   /// clicking back to it later behaves like any other sidebar click.
@@ -24,7 +25,7 @@ public struct MonkeyRootView: View {
   @State private var pinnedID: ConversationID?
   /// Set while the sidebar's delete confirmation is up, when the window's
   /// commands are switched off so only the alert takes keys.
-  @State private var pendingDeletion: Conversation?
+  @State private var pendingDeletion: DeletionConfirmation?
   @FocusState private var focusedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
@@ -49,11 +50,11 @@ public struct MonkeyRootView: View {
       // from a list row goes to the composer, not back up to the search field.
       .focusSection()
     } detail: {
-      let selectedConversation = environment.listViewModel.conversations.first {
-        $0.id == selection
-      }
+      let openConversation = environment.listViewModel.conversations.first { $0.id == openID }
       Group {
-        if let conversation = selectedConversation {
+        if selection.count > 1 {
+          MultipleConversationsView(count: selection.count)
+        } else if let conversation = openConversation {
           ConversationDetailView(
             conversation: conversation, store: environment.store, backend: environment.backend,
             isSendingDisabled: environment.isMigrating,
@@ -100,7 +101,7 @@ public struct MonkeyRootView: View {
           .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
           Button("Message Field", action: focusMessageField)
           .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-          .disabled(selection == nil)
+          .disabled(openID == nil)
         }
         .disabled(pendingDeletion != nil)
         .frame(width: 0, height: 0)
@@ -111,7 +112,7 @@ public struct MonkeyRootView: View {
     // A new storage generation rebuilds the sidebar (`.id`), which used to
     // reset the filter when it lived there; keep doing that.
     .onChange(of: environment.generation) {
-      selection = nil
+      selection = []
       searchText = ""
     }
     .onChange(of: searchText) { previous, current in
@@ -120,11 +121,11 @@ public struct MonkeyRootView: View {
       if isBlank {
         pinnedID = nil
       } else if wasBlank {
-        pinnedID = selection
+        pinnedID = openID
       }
     }
     .onChange(of: selection) {
-      if selection != newlyCreatedID { newlyCreatedID = nil }
+      if openID != newlyCreatedID { newlyCreatedID = nil }
     }
     #if os(iOS)
       .sheet(isPresented: $showingSettings) {
@@ -133,12 +134,18 @@ public struct MonkeyRootView: View {
     #endif
   }
 
+  /// The conversation shown in the detail view: the selection when it's
+  /// exactly one, nil when it's none or several.
+  private var openID: ConversationID? {
+    selection.count == 1 ? selection.first : nil
+  }
+
   /// Nil while the delete confirmation is up, which disables every command
   /// that reads it (New Conversation, Search, the Go menu).
   private var conversationActions: ConversationActions? {
     guard pendingDeletion == nil else { return nil }
     var focusComposer: (() -> Void)?
-    if selection != nil { focusComposer = { focusMessageField() } }
+    if openID != nil { focusComposer = { focusMessageField() } }
     return ConversationActions(
       newConversation: createConversation,
       conversationTitles: environment.listViewModel.conversations.map(\.title),
@@ -153,7 +160,7 @@ public struct MonkeyRootView: View {
   private func selectConversation(at position: Int) {
     let conversations = environment.listViewModel.conversations
     guard conversations.indices.contains(position) else { return }
-    selection = conversations[position].id
+    selection = [conversations[position].id]
     sidebarFocusRequest += 1
   }
 
@@ -164,9 +171,10 @@ public struct MonkeyRootView: View {
       conversations: environment.listViewModel.conversations, query: searchText,
       pinnedID: pinnedID
     ).all
-    let current = conversations.firstIndex { $0.id == selection }
+    // From several selected, step from the topmost one.
+    let current = conversations.firstIndex { selection.contains($0.id) }
     guard let position = conversations.index(cycling: offset, from: current) else { return }
-    selection = conversations[position].id
+    selection = [conversations[position].id]
     sidebarFocusRequest += 1
   }
 
@@ -185,7 +193,7 @@ public struct MonkeyRootView: View {
     case .composer: focusConversationList()
     case .list, nil: sidebarSearchRequest += 1
     case .search:
-      if selection == nil { focusConversationList() } else { focusMessageField() }
+      if openID == nil { focusConversationList() } else { focusMessageField() }
     }
   }
 
@@ -193,7 +201,7 @@ public struct MonkeyRootView: View {
     Task {
       if let conversation = await environment.listViewModel.createConversation() {
         newlyCreatedID = conversation.id
-        selection = conversation.id
+        selection = [conversation.id]
         // Untitled won't match a search, so pin it or it'd be invisible.
         pinnedID = conversation.id
       }

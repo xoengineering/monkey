@@ -33,13 +33,13 @@ public struct MonkeyCommands: Commands {
       Divider()
 
       Button("Rename Conversation", systemImage: "pencil") {
-        selectedConversationActions?.rename()
+        selectedConversationActions?.rename?()
       }
       .keyboardShortcut(.return, modifiers: [])
-      .disabled(selectedConversationActions == nil)
+      .disabled(selectedConversationActions?.rename == nil)
       .labelStyle(.titleAndIcon)
 
-      Button("Delete Conversation…", systemImage: "trash") {
+      Button(deleteTitle, systemImage: "trash") {
         selectedConversationActions?.delete()
       }
       .keyboardShortcut(.delete, modifiers: .command)
@@ -117,6 +117,11 @@ public struct MonkeyCommands: Commands {
         .disabled(position >= (conversationActions?.conversationTitles.count ?? 0))
       }
     }
+  }
+
+  private var deleteTitle: String {
+    let count = selectedConversationActions?.count ?? 1
+    return count > 1 ? "Delete \(count) Conversations…" : "Delete Conversation…"
   }
 
   private func stepTextSize(by delta: Int) {

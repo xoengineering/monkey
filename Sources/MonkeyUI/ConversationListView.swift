@@ -3,14 +3,14 @@ import SwiftUI
 
 struct ConversationListView: View {
   var viewModel: ConversationListViewModel
-  @Binding var selection: ConversationID?
+  @Binding var selection: Set<ConversationID>
   /// Owned by the parent so ⇧⌘[ / ⇧⌘] step through the same filtered list.
   @Binding var searchText: String
   /// Kept visible at the top while the search hides it (`SidebarContents`).
   var pinnedID: ConversationID?
   /// Owned by the parent, which switches off its commands while the delete
   /// confirmation is up.
-  @Binding var pendingDeletion: Conversation?
+  @Binding var pendingDeletion: DeletionConfirmation?
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
@@ -47,9 +47,10 @@ struct ConversationListView: View {
           }
           // ↑/↓ scroll the list themselves; ⌘1–9 and ⇧⌘[ / ⇧⌘] select from
           // outside it, so bring the selected row into view (minimal scroll).
+          // Only for a single selection; ⇧↑/↓ extend it and scroll on their own.
           .onChange(of: selection) {
-            guard let selection else { return }
-            withAnimation { scrollProxy.scrollTo(selection) }
+            guard selection.count == 1, let selected = selection.first else { return }
+            withAnimation { scrollProxy.scrollTo(selected) }
           }
           // Breathing room so a selected first row isn't flush against the
           // search field. (`contentMargins` is ignored by List on macOS.)
@@ -76,17 +77,14 @@ struct ConversationListView: View {
     .onChange(of: focusRequest) { focusedPane.wrappedValue = .list }
     .onChange(of: searchRequest) { focusedPane.wrappedValue = .search }
     .alert(
-      "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
-      presenting: pendingDeletion
-    ) { conversation in
-      Button("Delete", role: .destructive) {
-        Task { await viewModel.delete(conversation) }
-      }
-      // The same ⌘⌫ that asked confirms; Escape cancels.
-      .keyboardShortcut(.delete, modifiers: .command)
+      pendingDeletion?.title ?? "", isPresented: deleteBinding, presenting: pendingDeletion
+    ) { confirmation in
+      Button("Delete", role: .destructive) { delete(confirmation.conversations) }
+        // The same ⌘⌫ that asked confirms; Escape cancels.
+        .keyboardShortcut(.delete, modifiers: .command)
       Button("Cancel", role: .cancel) {}
-    } message: { _ in
-      Text("Its messages are deleted from disk. This can’t be undone.")
+    } message: { confirmation in
+      Text(confirmation.message)
     }
     .alert(
       "Something Went Wrong",
@@ -116,8 +114,9 @@ struct ConversationListView: View {
       Spacer(minLength: 0)
       #if os(macOS)
         if hoveredID == conversation.id, renamingID != conversation.id {
+          // Just this row, even when several are selected.
           Button("Delete", systemImage: "xmark.circle.fill") {
-            pendingDeletion = conversation
+            pendingDeletion = DeletionConfirmation(conversations: [conversation])
           }
           .buttonStyle(.plain)
           .labelStyle(.iconOnly)
@@ -130,14 +129,16 @@ struct ConversationListView: View {
     // title jumps to it.
     .typeSelectEquivalent(conversation.title)
     // Clicking a row doesn't move keyboard focus off the composer on its own,
-    // so selection is handled here: select the row and keep focus in the
-    // list (blue selection), so ↑/↓ move, Return renames, and ⌘⌫ deletes.
-    // Only a brand-new conversation sends focus to the composer.
-    .onTapGesture {
-      guard renamingID != conversation.id else { return }
-      selection = conversation.id
-      focusedPane.wrappedValue = .list
-    }
+    // so this keeps focus in the list (blue selection), where ↑/↓ move, Return
+    // renames, and ⌘⌫ deletes. Simultaneous, so the List still does the
+    // selecting itself, including ⌘-click and ⇧-click. Only a brand-new
+    // conversation sends focus to the composer.
+    .simultaneousGesture(
+      TapGesture().onEnded {
+        guard renamingID != conversation.id else { return }
+        focusedPane.wrappedValue = .list
+      }
+    )
     .onHover { isHovering in
       if isHovering {
         hoveredID = conversation.id
@@ -148,13 +149,13 @@ struct ConversationListView: View {
     .contextMenu {
       Button("Rename", systemImage: "pencil") { beginRename(conversation) }
       Button("Delete", systemImage: "trash", role: .destructive) {
-        pendingDeletion = conversation
+        pendingDeletion = DeletionConfirmation(conversations: contextTargets(for: conversation))
       }
     }
     #if os(iOS)
       .swipeActions(edge: .trailing) {
         Button("Delete", systemImage: "trash", role: .destructive) {
-          pendingDeletion = conversation
+          pendingDeletion = DeletionConfirmation(conversations: [conversation])
         }
       }
     #endif
@@ -193,27 +194,50 @@ struct ConversationListView: View {
     SidebarContents(conversations: viewModel.conversations, query: searchText, pinnedID: pinnedID)
   }
 
-  private var selectedConversation: Conversation? {
-    viewModel.conversations.first { $0.id == selection }
+  /// In sidebar order.
+  private var selectedConversations: [Conversation] {
+    viewModel.conversations.filter { selection.contains($0.id) }
+  }
+
+  /// Like Finder: a context menu on a row that's part of a multiple selection
+  /// acts on the whole selection; on any other row, just that row.
+  private func contextTargets(for conversation: Conversation) -> [Conversation] {
+    selection.contains(conversation.id) ? selectedConversations : [conversation]
   }
 
   /// Return in the search field picks a result; every other way into the list
   /// only moves focus and leaves the selection alone.
   private func selectFirstMatchUnlessOneIsSelected() {
     let matches = contents.matches
-    guard !matches.contains(where: { $0.id == selection }) else { return }
-    selection = matches.first?.id ?? selection
+    guard !matches.contains(where: { selection.contains($0.id) }) else { return }
+    guard let first = matches.first else { return }
+    selection = [first.id]
   }
 
   private var selectedConversationActions: SelectedConversationActions? {
     // Nothing while the delete confirmation is up: ↩ would start a rename.
-    guard pendingDeletion == nil, let selected = selectedConversation else { return nil }
-    return SelectedConversationActions(
-      delete: { pendingDeletion = selected },
+    let selected = selectedConversations
+    guard pendingDeletion == nil, !selected.isEmpty else { return nil }
+    var rename: (() -> Void)?
+    if selected.count == 1, let only = selected.first {
       // The rename field lives inside the focused list, so a bare Return
       // reaches this command before the field's own key handler.
-      rename: { renamingID == selected.id ? commitRename(selected) : beginRename(selected) }
-    )
+      rename = { renamingID == only.id ? commitRename(only) : beginRename(only) }
+    }
+    return SelectedConversationActions(
+      count: selected.count,
+      delete: { pendingDeletion = DeletionConfirmation(conversations: selected) },
+      rename: rename)
+  }
+
+  private func delete(_ conversations: [Conversation]) {
+    // Out of the selection first, so the detail doesn't count deleted rows.
+    selection.subtract(conversations.map(\.id))
+    Task {
+      for conversation in conversations {
+        await viewModel.delete(conversation)
+      }
+    }
   }
 
   private var deleteBinding: Binding<Bool> {

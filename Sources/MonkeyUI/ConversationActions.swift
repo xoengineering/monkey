@@ -30,8 +30,11 @@ public struct ConversationActions {
 /// inserts a newline in the composer, and ⌘⌫ never deletes a conversation
 /// while you're typing a message.
 public struct SelectedConversationActions {
+  /// How many are selected, for the Delete menu title.
+  public var count: Int
   public var delete: () -> Void
-  public var rename: () -> Void
+  /// Nil with several selected: rename is one at a time.
+  public var rename: (() -> Void)?
 }
 
 extension FocusedValues {
