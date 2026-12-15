@@ -8,6 +8,9 @@ struct ConversationListView: View {
   @Binding var searchText: String
   /// Kept visible at the top while the search hides it (`SidebarContents`).
   var pinnedID: ConversationID?
+  /// Owned by the parent, which switches off its commands while the delete
+  /// confirmation is up.
+  @Binding var pendingDeletion: Conversation?
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
@@ -16,7 +19,6 @@ struct ConversationListView: View {
   var focusedPane: FocusState<FocusedPane?>.Binding
   @State private var renamingID: ConversationID?
   @State private var renameText = ""
-  @State private var pendingDeletion: Conversation?
   @State private var hoveredID: ConversationID?
   @Environment(\.textScale) private var textScale
   @FocusState private var renameFieldFocused: Bool
@@ -80,6 +82,8 @@ struct ConversationListView: View {
       Button("Delete", role: .destructive) {
         Task { await viewModel.delete(conversation) }
       }
+      // The same ⌘⌫ that asked confirms; Escape cancels.
+      .keyboardShortcut(.delete, modifiers: .command)
       Button("Cancel", role: .cancel) {}
     } message: { _ in
       Text("Its messages are deleted from disk. This can’t be undone.")
@@ -202,7 +206,8 @@ struct ConversationListView: View {
   }
 
   private var selectedConversationActions: SelectedConversationActions? {
-    guard let selected = selectedConversation else { return nil }
+    // Nothing while the delete confirmation is up: ↩ would start a rename.
+    guard pendingDeletion == nil, let selected = selectedConversation else { return nil }
     return SelectedConversationActions(
       delete: { pendingDeletion = selected },
       // The rename field lives inside the focused list, so a bare Return

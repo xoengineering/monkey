@@ -22,6 +22,9 @@ public struct MonkeyRootView: View {
   /// The conversation open when the search began, kept at the top of the
   /// sidebar if the search hides it (`SidebarContents`).
   @State private var pinnedID: ConversationID?
+  /// Set while the sidebar's delete confirmation is up, when the window's
+  /// commands are switched off so only the alert takes keys.
+  @State private var pendingDeletion: Conversation?
   @FocusState private var focusedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
@@ -36,7 +39,7 @@ public struct MonkeyRootView: View {
     NavigationSplitView {
       ConversationListView(
         viewModel: environment.listViewModel, selection: $selection, searchText: $searchText,
-        pinnedID: pinnedID,
+        pinnedID: pinnedID, pendingDeletion: $pendingDeletion,
         focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest,
         focusedPane: $focusedPane
       )
@@ -97,6 +100,7 @@ public struct MonkeyRootView: View {
           .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
           .disabled(selection == nil)
         }
+        .disabled(pendingDeletion != nil)
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
@@ -127,7 +131,10 @@ public struct MonkeyRootView: View {
     #endif
   }
 
-  private var conversationActions: ConversationActions {
+  /// Nil while the delete confirmation is up, which disables every command
+  /// that reads it (New Conversation, Search, the Go menu).
+  private var conversationActions: ConversationActions? {
+    guard pendingDeletion == nil else { return nil }
     var focusComposer: (() -> Void)?
     if selection != nil { focusComposer = { focusMessageField() } }
     return ConversationActions(
