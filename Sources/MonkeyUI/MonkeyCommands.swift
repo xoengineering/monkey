@@ -95,6 +95,20 @@ public struct MonkeyCommands: Commands {
 
       Divider()
 
+      Button("Previous Conversation") {
+        conversationActions?.selectAdjacentConversation(-1)
+      }
+      .keyboardShortcut("[", modifiers: [.command, .shift])
+      .disabled(conversationActions?.conversationTitles.isEmpty ?? true)
+
+      Button("Next Conversation") {
+        conversationActions?.selectAdjacentConversation(1)
+      }
+      .keyboardShortcut("]", modifiers: [.command, .shift])
+      .disabled(conversationActions?.conversationTitles.isEmpty ?? true)
+
+      Divider()
+
       ForEach(0..<9, id: \.self) { position in
         Button(goMenuTitle(at: position)) {
           conversationActions?.selectConversation(position)

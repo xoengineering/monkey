@@ -125,6 +125,7 @@ public struct MonkeyRootView: View {
       newConversation: createConversation,
       conversationTitles: environment.listViewModel.conversations.map(\.title),
       selectConversation: selectConversation(at:),
+      selectAdjacentConversation: selectConversation(offsetBy:),
       searchConversations: { sidebarSearchRequest += 1 },
       focusConversationList: focusConversationList,
       focusMessageField: focusComposer,
@@ -136,6 +137,13 @@ public struct MonkeyRootView: View {
     guard conversations.indices.contains(position) else { return }
     selection = conversations[position].id
     sidebarFocusRequest += 1
+  }
+
+  private func selectConversation(offsetBy offset: Int) {
+    let conversations = environment.listViewModel.conversations
+    let current = conversations.firstIndex { $0.id == selection }
+    guard let position = conversations.index(cycling: offset, from: current) else { return }
+    selectConversation(at: position)
   }
 
   private func focusConversationList() {

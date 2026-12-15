@@ -10,6 +10,9 @@ public struct ConversationActions {
   public var conversationTitles: [String]
   /// Selects the conversation at a zero-based sidebar position.
   public var selectConversation: (Int) -> Void
+  /// Selects the conversation this many sidebar positions away, wrapping
+  /// around (⇧⌘[ / ⇧⌘], like browser tabs).
+  public var selectAdjacentConversation: (Int) -> Void
   /// Presents and focuses the sidebar's search field (⌘F).
   public var searchConversations: () -> Void
   /// Moves keyboard focus to the sidebar's conversation list (⌘0, ⌥⌘←).
