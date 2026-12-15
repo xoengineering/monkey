@@ -174,11 +174,8 @@ struct ConversationListView: View {
   /// the Text it replaces).
   private var titleHeight: CGFloat { 22 * textScale }
 
-  /// Title search (v1; message bodies are `monkey search`'s job, PLAN.md §6).
   private var filteredConversations: [Conversation] {
-    let query = searchText.trimmingCharacters(in: .whitespaces)
-    guard !query.isEmpty else { return viewModel.conversations }
-    return viewModel.conversations.filter { $0.title.localizedCaseInsensitiveContains(query) }
+    viewModel.conversations.matching(searchText)
   }
 
   private var selectedConversation: Conversation? {
