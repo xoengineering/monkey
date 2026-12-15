@@ -12,6 +12,7 @@
 		42CF072828EDC47B369E3D86 /* MonkeyCore in Frameworks */ = {isa = PBXBuildFile; productRef = B7B3CBB844B33B5CCEF8E086 /* MonkeyCore */; };
 		4DB708E926CC05F0DBEC4604 /* MessageReferenceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96EF35147A6F3F75642FF0DB /* MessageReferenceResolver.swift */; };
 		56B833AB9BD61483752F3306 /* MonkeyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E0B04C4196CEF89AB56C918 /* MonkeyApp.swift */; };
+		633E6711D502D3F03BA9A682 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2CBB8027B559520920423B2E /* AppIcon.icon */; };
 		70EE7AD1C54007B1D3DC4B4F /* SearchCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E1E892E4825BC9A65F92D2 /* SearchCommand.swift */; };
 		73BE63A1A19335F79FFE8A9E /* CatCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C6A885728A797A9B2462EA /* CatCommand.swift */; };
 		88F16D46217D323E1F96D008 /* StreamPrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D7098929F7519B0A535452 /* StreamPrinter.swift */; };
@@ -55,6 +56,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2CBB8027B559520920423B2E /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		2E0B04C4196CEF89AB56C918 /* MonkeyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonkeyApp.swift; sourceTree = "<group>"; };
 		3027022168D6F03945097901 /* ChatCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatCommand.swift; sourceTree = "<group>"; };
 		36C612060FE99ADB4DCE1CCE /* DoCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoCommand.swift; sourceTree = "<group>"; };
@@ -144,6 +146,7 @@
 		5E064ED444450650EC52331F /* Monkey */ = {
 			isa = PBXGroup;
 			children = (
+				2CBB8027B559520920423B2E /* AppIcon.icon */,
 				2E0B04C4196CEF89AB56C918 /* MonkeyApp.swift */,
 				66C1DD717C7D651CFB5B18F0 /* PrivacyInfo.xcprivacy */,
 			);
@@ -258,6 +261,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				633E6711D502D3F03BA9A682 /* AppIcon.icon in Resources */,
 				1582477F09B3683844B209C4 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
