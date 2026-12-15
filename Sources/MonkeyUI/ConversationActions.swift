@@ -17,6 +17,8 @@ public struct ConversationActions {
   /// Moves keyboard focus to the message field (⌘L, ⌥⌘→). Nil when no
   /// conversation is selected, so there's no message field to focus.
   public var focusMessageField: (() -> Void)?
+  /// Moves focus one step around search → message field → list (⌃Tab).
+  public var focusNextPane: () -> Void
 }
 
 /// Actions on the sidebar's selected conversation. Published with

@@ -127,7 +127,8 @@ public struct MonkeyRootView: View {
       selectConversation: selectConversation(at:),
       searchConversations: { sidebarSearchRequest += 1 },
       focusConversationList: focusConversationList,
-      focusMessageField: focusComposer)
+      focusMessageField: focusComposer,
+      focusNextPane: focusNextPane)
   }
 
   private func selectConversation(at position: Int) {
@@ -145,6 +146,17 @@ public struct MonkeyRootView: View {
     // Only when focus will actually change, or onChange never clears it.
     if focusedPane != .composer { requestedPane = .composer }
     focusedPane = .composer
+  }
+
+  /// Our own ⌃Tab order; the system's key-view loop visits these out of order.
+  /// Skips the message field when no conversation is selected.
+  private func focusNextPane() {
+    switch focusedPane {
+    case .composer: focusConversationList()
+    case .list, nil: sidebarSearchRequest += 1
+    case .search:
+      if selection == nil { focusConversationList() } else { focusMessageField() }
+    }
   }
 
   private func createConversation() {

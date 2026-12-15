@@ -87,6 +87,12 @@ public struct MonkeyCommands: Commands {
       .keyboardShortcut("l", modifiers: .command)
       .disabled(conversationActions?.focusMessageField == nil)
 
+      Button("Next Pane") {
+        conversationActions?.focusNextPane()
+      }
+      .keyboardShortcut(.tab, modifiers: .control)
+      .disabled(conversationActions == nil)
+
       Divider()
 
       ForEach(0..<9, id: \.self) { position in
