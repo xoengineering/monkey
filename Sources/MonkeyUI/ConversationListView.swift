@@ -7,10 +7,9 @@ struct ConversationListView: View {
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
-  /// Bumped by the parent to present the search field (⌘F).
+  /// Bumped by the parent to focus the search field (⌘F).
   var searchRequest = 0
   var focusedPane: FocusState<FocusedPane?>.Binding
-  @State private var isSearchPresented = false
   @State private var renamingID: ConversationID?
   @State private var renameText = ""
   @State private var pendingDeletion: Conversation?
@@ -29,17 +28,20 @@ struct ConversationListView: View {
         List(filteredConversations, selection: $selection) { conversation in
           row(for: conversation)
         }
-        .searchable(
-          text: $searchText, isPresented: $isSearchPresented, placement: .sidebar,
-          prompt: "Search"
-        )
-        .searchFocused(focusedPane, equals: .search)
         // Breathing room so a selected first row isn't flush against the
-        // title bar. (`contentMargins` is ignored by List on macOS.)
+        // search field. (`contentMargins` is ignored by List on macOS.)
         .safeAreaInset(edge: .top, spacing: 0) {
           Color.clear.frame(height: 10)
         }
         .focused(focusedPane, equals: .list)
+        .safeAreaInset(edge: .top, spacing: 0) {
+          SidebarSearchField(text: $searchText, focusedPane: focusedPane) {
+            focusedPane.wrappedValue = .list
+            selectFirstFilteredIfSelectionHidden()
+          }
+          .padding(.horizontal, 10)
+          .padding(.top, 10)
+        }
         // Return and ⌘⌫ arrive as File-menu key equivalents, not key presses
         // on the list, because `.onKeyPress`/`.onDeleteCommand` on a `List`
         // never fired here even with the list focused.
@@ -48,19 +50,10 @@ struct ConversationListView: View {
     }
     .task { await viewModel.refresh() }
     .onChange(of: focusRequest) { focusedPane.wrappedValue = .list }
-    .onChange(of: searchRequest) {
-      // Presenting alone doesn't refocus a field that's already showing a
-      // filter; the focus binding does.
-      isSearchPresented = true
-      focusedPane.wrappedValue = .search
-    }
+    .onChange(of: searchRequest) { focusedPane.wrappedValue = .search }
     // Arriving in the list (Tab or Return out of the search field) lands on
     // the first match, so ↑/↓ take over from there.
     .onChange(of: focusedPane.wrappedValue) { selectFirstFilteredIfSelectionHidden() }
-    .onSubmit(of: .search) {
-      focusedPane.wrappedValue = .list
-      selectFirstFilteredIfSelectionHidden()
-    }
     .alert(
       "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
       presenting: pendingDeletion
