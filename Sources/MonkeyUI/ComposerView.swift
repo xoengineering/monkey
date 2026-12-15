@@ -31,6 +31,9 @@ struct ComposerView: View {
           text: Binding(get: { viewModel.composerText }, set: { viewModel.composerText = $0 })
         )
         .font(.body(scaledBy: textScale))
+        // Show the window behind instead of the editor's own text background,
+        // which is #1E1E1E in dark mode against a #1F2026 window.
+        .scrollContentBackground(.hidden)
         .frame(height: editorHeight)
         .background {
           // Measures one line of the editor's font, so the Starting Height
