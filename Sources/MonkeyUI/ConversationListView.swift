@@ -6,6 +6,8 @@ struct ConversationListView: View {
   @Binding var selection: ConversationID?
   /// Owned by the parent so ⇧⌘[ / ⇧⌘] step through the same filtered list.
   @Binding var searchText: String
+  /// Kept visible at the top while the search hides it (`SidebarContents`).
+  var pinnedID: ConversationID?
   /// Bumped by the parent when it wants keyboard focus moved into the list
   /// (e.g. after a ⌘1–⌘9 jump), so the selection shows blue, not gray.
   var focusRequest = 0
@@ -27,8 +29,19 @@ struct ConversationListView: View {
           description: Text("Create a new conversation to get started."))
       } else {
         ScrollViewReader { scrollProxy in
-          List(filteredConversations, selection: $selection) { conversation in
-            row(for: conversation)
+          List(selection: $selection) {
+            if let pinned = contents.pinned {
+              Section("Current") {
+                // ForEach, not a bare row: it supplies the id the List needs to
+                // draw this row's selection and to scroll to it.
+                ForEach([pinned]) { row(for: $0) }
+              }
+              Section("Matches") {
+                ForEach(contents.matches) { row(for: $0) }
+              }
+            } else {
+              ForEach(contents.matches) { row(for: $0) }
+            }
           }
           // ↑/↓ scroll the list themselves; ⌘1–9 and ⇧⌘[ / ⇧⌘] select from
           // outside it, so bring the selected row into view (minimal scroll).
@@ -45,7 +58,7 @@ struct ConversationListView: View {
           .safeAreaInset(edge: .top, spacing: 0) {
             SidebarSearchField(text: $searchText, focusedPane: focusedPane) {
               focusedPane.wrappedValue = .list
-              selectFirstFilteredIfSelectionHidden()
+              selectFirstMatchUnlessOneIsSelected()
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
@@ -60,9 +73,6 @@ struct ConversationListView: View {
     .task { await viewModel.refresh() }
     .onChange(of: focusRequest) { focusedPane.wrappedValue = .list }
     .onChange(of: searchRequest) { focusedPane.wrappedValue = .search }
-    // Arriving in the list (Tab or Return out of the search field) lands on
-    // the first match, so ↑/↓ take over from there.
-    .onChange(of: focusedPane.wrappedValue) { selectFirstFilteredIfSelectionHidden() }
     .alert(
       "Delete “\(pendingDeletion?.title ?? "")”?", isPresented: deleteBinding,
       presenting: pendingDeletion
@@ -175,19 +185,20 @@ struct ConversationListView: View {
   /// the Text it replaces).
   private var titleHeight: CGFloat { 22 * textScale }
 
-  private var filteredConversations: [Conversation] {
-    viewModel.conversations.matching(searchText)
+  private var contents: SidebarContents {
+    SidebarContents(conversations: viewModel.conversations, query: searchText, pinnedID: pinnedID)
   }
 
   private var selectedConversation: Conversation? {
     viewModel.conversations.first { $0.id == selection }
   }
 
-  private func selectFirstFilteredIfSelectionHidden() {
-    guard focusedPane.wrappedValue == .list else { return }
-    let filtered = filteredConversations
-    guard !filtered.contains(where: { $0.id == selection }) else { return }
-    selection = filtered.first?.id
+  /// Return in the search field picks a result; every other way into the list
+  /// only moves focus and leaves the selection alone.
+  private func selectFirstMatchUnlessOneIsSelected() {
+    let matches = contents.matches
+    guard !matches.contains(where: { $0.id == selection }) else { return }
+    selection = matches.first?.id ?? selection
   }
 
   private var selectedConversationActions: SelectedConversationActions? {

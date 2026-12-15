@@ -19,6 +19,9 @@ public struct MonkeyRootView: View {
   @State private var sidebarSearchRequest = 0
   /// The sidebar's title filter, per window.
   @State private var searchText = ""
+  /// The conversation open when the search began, kept at the top of the
+  /// sidebar if the search hides it (`SidebarContents`).
+  @State private var pinnedID: ConversationID?
   @FocusState private var focusedPane: FocusedPane?
   #if os(iOS)
     @State private var showingSettings = false
@@ -33,6 +36,7 @@ public struct MonkeyRootView: View {
     NavigationSplitView {
       ConversationListView(
         viewModel: environment.listViewModel, selection: $selection, searchText: $searchText,
+        pinnedID: pinnedID,
         focusRequest: sidebarFocusRequest, searchRequest: sidebarSearchRequest,
         focusedPane: $focusedPane
       )
@@ -104,6 +108,15 @@ public struct MonkeyRootView: View {
       selection = nil
       searchText = ""
     }
+    .onChange(of: searchText) { previous, current in
+      let wasBlank = previous.trimmingCharacters(in: .whitespaces).isEmpty
+      let isBlank = current.trimmingCharacters(in: .whitespaces).isEmpty
+      if isBlank {
+        pinnedID = nil
+      } else if wasBlank {
+        pinnedID = selection
+      }
+    }
     .onChange(of: selection) {
       if selection != newlyCreatedID { newlyCreatedID = nil }
     }
@@ -135,9 +148,13 @@ public struct MonkeyRootView: View {
     sidebarFocusRequest += 1
   }
 
-  /// Steps through what the sidebar shows, so a search filter is respected.
+  /// Steps through what the sidebar shows: the pinned conversation, then the
+  /// search matches.
   private func selectConversation(offsetBy offset: Int) {
-    let conversations = environment.listViewModel.conversations.matching(searchText)
+    let conversations = SidebarContents(
+      conversations: environment.listViewModel.conversations, query: searchText,
+      pinnedID: pinnedID
+    ).all
     let current = conversations.firstIndex { $0.id == selection }
     guard let position = conversations.index(cycling: offset, from: current) else { return }
     selection = conversations[position].id
@@ -168,6 +185,8 @@ public struct MonkeyRootView: View {
       if let conversation = await environment.listViewModel.createConversation() {
         newlyCreatedID = conversation.id
         selection = conversation.id
+        // Untitled won't match a search, so pin it or it'd be invisible.
+        pinnedID = conversation.id
       }
     }
   }
